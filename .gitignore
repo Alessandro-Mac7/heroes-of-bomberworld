@@ -1,0 +1,25 @@
+# Build output
+build/
+bin/
+out/
+.gradle/
+
+# Artefatti distribuibili
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Eclipse (progetto originale del 2017)
+.classpath
+.project
+.settings/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+
+# Asset generati dalla pipeline (fase 4)
+assets/generated/
