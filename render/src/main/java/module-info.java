@@ -4,5 +4,4 @@ module dev.macri.bomberworld.render {
     requires org.lwjgl.glfw;
     requires org.lwjgl.opengl;
     requires org.lwjgl.stb;
-    exports dev.macri.bomberworld.render;
 }
