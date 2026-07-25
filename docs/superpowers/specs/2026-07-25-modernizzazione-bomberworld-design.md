@@ -183,6 +183,8 @@ distingue un progetto serio da una demo.
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
+| **LWJGL 3.3.6 usa API in via di rimozione** | **Alto** | Emerso in fase 1 eseguendo lo spike. LWJGL 3.3.6 chiama `sun.misc.Unsafe::objectFieldOffset`, che la JVM segnala come *terminally deprecated* e *will be removed in a future release*: un JDK futuro romperebbe l'intero renderer. Serve inoltre `--enable-native-access` per i moduli LWJGL, altrimenti un JDK futuro **bloccherà** i metodi ristretti (oggi solo warning). In fase 3 va valutata LWJGL 3.4+, che migra a FFM/Panama. Contraddice l'obiettivo "ultimi standard" se ignorato. |
+| **Conversione audio che distrugge i mono** | **Alto** | Emerso in fase 1. L'`ffmpeg` di questa macchina non ha `libvorbis`, solo l'encoder nativo `vorbis`, che costringe a `-ac 2`: i 7 file mono diventerebbero stereo. OpenAL applica la spazializzazione 3D **solo alle sorgenti mono**, quindi convertirli precluderebbe il posizionamento per esplosioni e colpi in fase 5 — e i WAV originali verrebbero cancellati. Prima della conversione di massa in fase 4 serve un ffmpeg con `libvorbis` vero, così i mono restano mono. |
 | Qualità dell'upscale insufficiente | Medio | Verifica a campione in fase 4 prima di processare tutti i 212 asset |
 | Determinismo fixed-point non verificato early | Alto | Test cross-platform in CI già dalla fase 2, non alla fine |
 | `-XstartOnFirstThread` e packaging macOS | Medio | Affrontato in fase 1 con uno spike, non rimandato alla fase 8 |

@@ -655,7 +655,7 @@ Expected: `BUILD SUCCESSFUL`, nessun riferimento a `legacy` nell'output
 - [ ] **Step 6: Commit**
 
 ```bash
-git add -A legacy src editor
+git add -A legacy editor
 git commit -m "refactor: sposta il codice del 2017 in legacy/, fuori dal build"
 ```
 

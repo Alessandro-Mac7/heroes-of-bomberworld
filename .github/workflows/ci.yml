@@ -26,6 +26,23 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # I test di :tools sono gated da assumeTrue(isFfmpegAvailable()): senza ffmpeg
+      # verrebbero saltati e la build risulterebbe verde senza aver testato nulla.
+      - name: Install ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+
+      - name: Install ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y
+
+      - name: Verify ffmpeg is on PATH
+        run: ffmpeg -version
+
       - name: Build
         run: ./gradlew build --stacktrace
 
