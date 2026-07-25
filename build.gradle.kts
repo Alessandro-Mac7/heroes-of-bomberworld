@@ -10,12 +10,7 @@ subprojects {
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        // LWJGL è pubblicato come modulo automatico: `requires org.lwjgl` produce un warning
-        // che con -Werror diventerebbe un errore di build. Si escludono le due lint relative,
-        // non -Werror, che serve a tenere pulito tutto il resto.
-        options.compilerArgs.addAll(
-            listOf("-Xlint:all,-requires-automatic,-requires-transitive-automatic", "-Werror")
-        )
+        options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
     }
 
     dependencies {

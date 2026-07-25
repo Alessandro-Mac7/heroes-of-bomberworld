@@ -22,8 +22,11 @@ import java.util.concurrent.atomic.AtomicReference;
  * esterna facoltativa in fase di compilazione di ffmpeg — la build Homebrew standard di questa
  * macchina, per esempio, non la include (serve la formula {@code ffmpeg-full}). L'encoder nativo
  * è invece sempre presente in qualunque build di ffmpeg, il che lo rende la scelta più portabile
- * per una pipeline che deve girare su più sistemi operativi in CI. Il suo unico limite noto è che
- * non accetta sorgenti mono, da cui il forzare l'output a due canali con {@code -ac 2}.
+ * per una pipeline che deve girare su più sistemi operativi in CI. Non accetta però sorgenti mono,
+ * da cui il forzare l'output a due canali con {@code -ac 2} — conseguenza non innocua: OpenAL
+ * spazializza in 3D solo le sorgenti mono, quindi convertire con questa classe preclude il
+ * posizionamento 3D degli effetti sonori attualmente mono. Vedi la riga di rischio corrispondente
+ * nello spec di modernizzazione prima di usarla sulla conversione di massa della fase 4.
  *
  * <p><b>Nota sulla scala di qualità:</b> a differenza di {@code libvorbis}, che accetta un range
  * continuo -1..10 dove -1 è il valore più basso, l'encoder nativo {@code vorbis} è stato misurato

@@ -32,4 +32,14 @@ class UnitsTest {
         assertEquals(1, Units.toPixels(15));
         assertEquals(32, Units.toPixels(Units.UNITS_PER_TILE));
     }
+
+    @Test
+    void laConversioneVersoIPixelArrotondaVersoMenoInfinitoAncheConValoriNegativi() {
+        // floorDiv, non la divisione intera troncata: -1/8 deve fare -1, non 0. Un futuro
+        // refactor a shift (units >> 3) romperebbe silenziosamente proprio questo caso.
+        assertEquals(-1, Units.toPixels(-1));
+        assertEquals(-1, Units.toPixels(-8));
+        assertEquals(-2, Units.toPixels(-9));
+        assertEquals(-1, Units.toPixels(-7));
+    }
 }
