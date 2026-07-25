@@ -280,13 +280,18 @@ Il plugin foojay permette a Gradle di scaricare il JDK 25 da solo, così il buil
 
 ```kotlin
 plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.9.0"
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 rootProject.name = "heroes-of-bomberworld"
 
 include("core", "render", "audio", "app", "editor", "tools")
 ```
+
+**Nota sulla versione:** `0.9.0` referenzia `JvmVendorSpec.IBM_SEMERU`, un campo che Gradle ha
+rimosso nella serie 9.x — con Gradle 9.1.0 qualunque task che debba provisionare davvero un JDK
+fallisce con `Class ... JvmVendorSpec does not have member field ... IBM_SEMERU`. `1.0.0` è la
+prima versione compatibile con Gradle 9.
 
 - [ ] **Step 4: Scrivere il `build.gradle.kts` radice**
 
@@ -372,7 +377,10 @@ dependencies {
 }
 ```
 
-`render/src/main/java/module-info.java`:
+`render/src/main/java/module-info.java` — niente `exports` qui: il pacchetto
+`dev.macri.bomberworld.render` non ha ancora nessuna classe, e un `exports` su un pacchetto vuoto
+non compila (`javac` lo rifiuta con "package is empty or does not exist"). L'export arriva nel
+task che aggiunge la prima classe del pacchetto (Task 6, con `Window`).
 
 ```java
 module dev.macri.bomberworld.render {
@@ -381,7 +389,6 @@ module dev.macri.bomberworld.render {
     requires org.lwjgl.glfw;
     requires org.lwjgl.opengl;
     requires org.lwjgl.stb;
-    exports dev.macri.bomberworld.render;
 }
 ```
 
@@ -408,7 +415,9 @@ dependencies {
 }
 ```
 
-`audio/src/main/java/module-info.java`:
+`audio/src/main/java/module-info.java` — stesso motivo del `render` qui sopra: nessuna classe
+ancora in `dev.macri.bomberworld.audio`, quindi nessun `exports`. Arriverà con la fase 5, quando
+il modulo prende il suo primo contenuto reale.
 
 ```java
 module dev.macri.bomberworld.audio {
@@ -416,7 +425,6 @@ module dev.macri.bomberworld.audio {
     requires org.lwjgl;
     requires org.lwjgl.openal;
     requires org.lwjgl.stb;
-    exports dev.macri.bomberworld.audio;
 }
 ```
 
@@ -465,11 +473,11 @@ module dev.macri.bomberworld.editor {
 // e non deve mai finire in un artefatto distribuito.
 ```
 
-`tools/src/main/java/module-info.java`:
+`tools/src/main/java/module-info.java` — idem: nessuna classe ancora in
+`dev.macri.bomberworld.tools`, quindi nessun `exports`. Arriva alla Task 7, con `AudioConverter`.
 
 ```java
 module dev.macri.bomberworld.tools {
-    exports dev.macri.bomberworld.tools;
 }
 ```
 
@@ -647,7 +655,7 @@ Expected: `BUILD SUCCESSFUL`, nessun riferimento a `legacy` nell'output
 - [ ] **Step 6: Commit**
 
 ```bash
-git add -A legacy src editor
+git add -A legacy editor
 git commit -m "refactor: sposta il codice del 2017 in legacy/, fuori dal build"
 ```
 
@@ -738,6 +746,7 @@ Questo task esiste per far emergere adesso, e non fra sei settimane, i due risch
 
 **Files:**
 - Create: `render/src/main/java/dev/macri/bomberworld/render/Window.java`
+- Modify: `render/src/main/java/module-info.java` (aggiunge `exports dev.macri.bomberworld.render;`)
 - Create: `app/src/main/java/dev/macri/bomberworld/app/SpikeMain.java`
 - Modify: `app/build.gradle.kts`
 - Create: `docs/superpowers/notes/2026-07-25-spike-lwjgl.md`
@@ -820,7 +829,22 @@ public final class Window implements AutoCloseable {
 
 - [ ] **Step 2: Aggiungere l'export al modulo `render`**
 
-Il `module-info.java` della Task 3 esporta già `dev.macri.bomberworld.render`. Verificarlo:
+La Task 3 ha lasciato `render/src/main/java/module-info.java` senza `exports`: un modulo non può
+esportare un pacchetto vuoto, e fino a questo step `dev.macri.bomberworld.render` non conteneva
+nessuna classe. `Window` (Step 1) è la prima, quindi l'export arriva ora.
+
+`render/src/main/java/module-info.java`:
+
+```java
+module dev.macri.bomberworld.render {
+    requires transitive dev.macri.bomberworld.core;
+    requires org.lwjgl;
+    requires org.lwjgl.glfw;
+    requires org.lwjgl.opengl;
+    requires org.lwjgl.stb;
+    exports dev.macri.bomberworld.render;
+}
+```
 
 Run: `grep -n "exports" render/src/main/java/module-info.java`
 Expected: `exports dev.macri.bomberworld.render;`
@@ -934,6 +958,7 @@ I 31 WAV non compressi pesano 50 MB su 62 MB totali di asset. In OGG scendono a 
 **Files:**
 - Create: `tools/src/main/java/dev/macri/bomberworld/tools/AudioConverter.java`
 - Test: `tools/src/test/java/dev/macri/bomberworld/tools/AudioConverterTest.java`
+- Modify: `tools/src/main/java/module-info.java` (aggiunge `exports dev.macri.bomberworld.tools;`)
 
 **Interfaces:**
 - Consumes: modulo `tools` dalla Task 3
@@ -1089,12 +1114,26 @@ public final class AudioConverter {
 }
 ```
 
-- [ ] **Step 4: Eseguire il test e verificare che passi**
+- [ ] **Step 4: Aggiungere l'export al modulo `tools`**
+
+La Task 3 ha lasciato `tools/src/main/java/module-info.java` senza `exports`: nessuna classe
+esisteva ancora in `dev.macri.bomberworld.tools`. `AudioConverter` (Step 3) è la prima, e senza
+l'export il modulo non compila — va aggiunto prima di eseguire il test.
+
+`tools/src/main/java/module-info.java`:
+
+```java
+module dev.macri.bomberworld.tools {
+    exports dev.macri.bomberworld.tools;
+}
+```
+
+- [ ] **Step 5: Eseguire il test e verificare che passi**
 
 Run: `./gradlew :tools:test`
 Expected: PASS, 3 test
 
-- [ ] **Step 5: Misurare il guadagno reale sugli asset veri**
+- [ ] **Step 6: Misurare il guadagno reale sugli asset veri**
 
 Non è un test automatico: è la verifica che il numero nello spec regge.
 
@@ -1109,7 +1148,7 @@ echo -n "OGG: "; du -ch /tmp/*.ogg | tail -1
 
 Expected: WAV circa 50 MB, OGG sotto i 6 MB. Se il rapporto è molto peggiore, annotarlo: la fase 4 dovrà rivedere il livello di qualità.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add tools/

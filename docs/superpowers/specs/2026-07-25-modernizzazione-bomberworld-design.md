@@ -183,10 +183,13 @@ distingue un progetto serio da una demo.
 
 | Rischio | Impatto | Mitigazione |
 |---|---|---|
+| **LWJGL 3.3.6 usa API in via di rimozione** | **Alto** | Emerso in fase 1 eseguendo lo spike. LWJGL 3.3.6 chiama `sun.misc.Unsafe::objectFieldOffset`, che la JVM segnala come *terminally deprecated* e *will be removed in a future release*: un JDK futuro romperebbe l'intero renderer. Serve inoltre `--enable-native-access` per i moduli LWJGL, altrimenti un JDK futuro **bloccherà** i metodi ristretti (oggi solo warning). In fase 3 va valutata LWJGL 3.4+, che migra a FFM/Panama. Contraddice l'obiettivo "ultimi standard" se ignorato. |
+| **Conversione audio che distrugge i mono** | **Alto** | Emerso in fase 1. L'`ffmpeg` di questa macchina non ha `libvorbis`, solo l'encoder nativo `vorbis`, che costringe a `-ac 2`: i 7 file mono diventerebbero stereo. OpenAL applica la spazializzazione 3D **solo alle sorgenti mono**, quindi convertirli precluderebbe il posizionamento per esplosioni e colpi in fase 5 — e i WAV originali verrebbero cancellati. Prima della conversione di massa in fase 4 serve sia un ffmpeg con `libvorbis` vero, sia modificare `AudioConverter.convert` (`tools`), che oggi hardcoda `-ac 2 -c:a vorbis -strict -2` senza selezione dell'encoder: cambiare solo l'ambiente non basta, il comando è cablato nel codice. |
 | Qualità dell'upscale insufficiente | Medio | Verifica a campione in fase 4 prima di processare tutti i 212 asset |
 | Determinismo fixed-point non verificato early | Alto | Test cross-platform in CI già dalla fase 2, non alla fine |
 | `-XstartOnFirstThread` e packaging macOS | Medio | Affrontato in fase 1 con uno spike, non rimandato alla fase 8 |
 | Purge della history git | Medio | Backup del repo prima; i jar restano scaricabili dai tag esistenti |
+| `.git` resta grande dopo la fase 4 | Medio | Sostituire i WAV con gli OGG in fase 4 non riduce `.git` (resta a ~58 MB): i WAV originali restano nella history. Ridurlo dopo richiederebbe una **seconda** riscrittura della history e un secondo force-push su un remote pubblico. Decidere prima della fase 4 se includere anche i WAV in un'unica purge, non dopo. |
 | Vector API ancora incubator in JDK 25 | Basso | Opzionale: usato solo se il particellare CPU diventa un collo di bottiglia misurato |
 
 ## Fuori scope
