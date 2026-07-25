@@ -45,6 +45,30 @@ class AudioConverterTest {
         assertDoesNotThrow(AudioConverter::isFfmpegAvailable);
     }
 
+    @Test
+    void rifiutaQualityLevelFuoriDallIntervallo() {
+        // Nessun assumeTrue: la convalida di qualityLevel è economica e deve rifiutare prima
+        // di toccare il filesystem o avviare ffmpeg, quindi questo test gira ovunque, anche
+        // senza ffmpeg installato.
+        Path wav = tmp.resolve("non-esiste.wav");
+        Path ogg = tmp.resolve("out.ogg");
+
+        assertThrows(IllegalArgumentException.class, () -> AudioConverter.convert(wav, ogg, -1));
+        assertThrows(IllegalArgumentException.class, () -> AudioConverter.convert(wav, ogg, 11));
+    }
+
+    @Test
+    void accettaGliEstremiDellIntervalloValidoDiQualityLevel() {
+        // 0 e 10 devono superare la convalida: il fallimento successivo è per sorgente
+        // assente (IOException), non per IllegalArgumentException. Anche questo non richiede
+        // ffmpeg, perché il controllo sul file avviene prima di avviare qualunque processo.
+        Path wav = tmp.resolve("non-esiste.wav");
+        Path ogg = tmp.resolve("out.ogg");
+
+        assertThrows(IOException.class, () -> AudioConverter.convert(wav, ogg, 0));
+        assertThrows(IOException.class, () -> AudioConverter.convert(wav, ogg, 10));
+    }
+
     /** Genera 2 secondi di sinusoide a 440 Hz come WAV PCM 16 bit mono, senza dipendenze. */
     private static void generaTonoWav(Path dest) throws IOException, InterruptedException {
         Process p = new ProcessBuilder(
