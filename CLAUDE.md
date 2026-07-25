@@ -26,8 +26,10 @@ on the host (verified on 21), so don't assume the host `java -version` is what c
 | `editor` | level editor + level-solvability solver | `core`, `render` |
 | `tools` | offline asset pipeline (WAV→OGG today) | nothing; never ships in a game artifact |
 
-`core`'s zero dependencies is a constraint the build doesn't enforce mechanically — watch for it in
-review, not just in `build.gradle.kts`. It's what lets the simulation run headless, thousands of times a
+`core`'s zero dependencies is enforced by javac, not by review discipline: `core/src/main/java/module-info.java`
+declares no `requires` at all, so anything outside `java.base` fails to compile. Adding a dependency to
+`core/build.gradle.kts` alone changes nothing — breaking the invariant takes a deliberate, visible
+`requires` edit. It's what lets the simulation run headless, thousands of times a
 second: inside JUnit (`./gradlew :core:test` needs no window, no audio device) and inside the editor's
 future solvability solver, a BFS over game state that *is* the simulation run without a screen. Neither
 works if `core` needs a clock, a random seed it didn't choose, or an AWT/LWJGL import. Concretely: no
