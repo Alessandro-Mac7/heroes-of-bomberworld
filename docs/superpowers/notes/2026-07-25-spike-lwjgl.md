@@ -70,6 +70,11 @@ contengono l'OS/arch (quello sta solo nel nome del jar/classifier), quindi la li
 dovrebbe restare identica su Linux e Windows — **verificato solo su macOS arm64**, da
 confermare quando la CI multi-OS sarà disponibile (Task successive).
 
+Va replicato anche in fase 8: un'immagine runtime `jlink` personalizzata o l'invocazione
+`jpackage` che confeziona l'app dovranno includere la stessa root set `--add-modules` (o
+l'equivalente in fase di `jlink`), altrimenti si ripresenta lo stesso `UnsatisfiedLinkError` —
+non è un problema legato solo a `:app:run` in sviluppo.
+
 **Se JPMS in compilazione fosse fallito** (non è il caso qui): il modulo `render` sarebbe
 passato a classpath togliendo il suo `module-info.java` e impostando
 `modularity.inferModulePath = false` solo per quel modulo. `core` resta modulare — è l'unico
@@ -87,10 +92,19 @@ Il contesto è stato richiesto come 3.3 core (`GLFW_CONTEXT_VERSION_MAJOR/MINOR 
 è il comportamento noto di macOS/GLFW — quando si richiede un core profile ≥ 3.2, il driver
 (qui via Metal) concede il massimo core profile supportato dall'hardware invece del minimo
 richiesto. Confermato dal `GL_RENDERER = Apple M1` e dal renderer "Metal", coerente con quanto
-atteso ("GL_RENDERER menzionerà probabilmente Metal — è normale"). Il codice del gioco può
-comunque contare sulla **baseline 3.3 core**, che è quanto richiesto in `glfwWindowHint`: non è
-garanzia che il vero minimo sia disponibile ovunque, ma su questa macchina il floor richiesto è
-rispettato (4.1 ⊇ 3.3).
+atteso ("GL_RENDERER menzionerà probabilmente Metal — è normale").
+
+**Il rischio per la fase 3 non è la disponibilità del floor 3.3** — core 3.3 è pressoché
+universale su desktop/laptop dal 2010 in poi, non è quello il punto debole. Il rischio reale è
+l'opposto: su questa macchina `GL.createCapabilities()` espone i **veri** function pointer di
+GL 4.0/4.1 (oltre a quelli 3.3), perché il contesto ottenuto è davvero 4.1. Codice della fase 3
+che chiama API post-3.3 — tessellation shader, `glProgramUniform*` e simili — **compila e gira
+senza errori su questo Mac**, dando un falso senso di sicurezza, e poi fallisce a runtime (query
+di funzione nulla o `UnsupportedOperationException` da LWJGL) su un driver Linux o Windows che
+espone realmente solo 3.3 core. La disciplina da tenere in fase 3: scrivere solo contro la
+superficie API 3.3 core, anche se il contesto locale ne offre di più, e trattare qualunque uso
+di simboli post-3.3 come una scelta esplicita da verificare su un secondo OS, non come qualcosa
+che "funziona quindi va bene".
 
 ## macOS
 

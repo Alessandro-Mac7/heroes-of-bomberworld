@@ -17,6 +17,7 @@ import org.lwjgl.opengl.GL;
 public final class Window implements AutoCloseable {
 
     private final long handle;
+    private boolean closed;
 
     public Window(int width, int height, String title) {
         if (!glfwInit()) {
@@ -35,10 +36,20 @@ public final class Window implements AutoCloseable {
             throw new IllegalStateException("creazione finestra GLFW fallita");
         }
 
-        glfwMakeContextCurrent(handle);
-        GL.createCapabilities();
-        glfwSwapInterval(1);
-        glfwShowWindow(handle);
+        // Da qui in poi l'handle esiste: se una qualunque di queste chiamate lancia (es.
+        // GL.createCapabilities() che non risolve i function pointer richiesti), il costruttore
+        // esce per eccezione e il chiamante (try-with-resources) non ottiene mai un riferimento
+        // su cui invocare close(). Senza questo guard, finestra e glfwInit() restano trapelati.
+        try {
+            glfwMakeContextCurrent(handle);
+            GL.createCapabilities();
+            glfwSwapInterval(1);
+            glfwShowWindow(handle);
+        } catch (Throwable t) {
+            glfwDestroyWindow(handle);
+            glfwTerminate();
+            throw t;
+        }
     }
 
     public long handle() {
@@ -59,6 +70,10 @@ public final class Window implements AutoCloseable {
 
     @Override
     public void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
         glfwDestroyWindow(handle);
         glfwTerminate();
     }

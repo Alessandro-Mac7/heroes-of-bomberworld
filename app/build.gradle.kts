@@ -1,10 +1,10 @@
+plugins { application }
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":render"))
     implementation(project(":audio"))
 }
-
-plugins { application }
 
 application {
     mainModule = "dev.macri.bomberworld.app"
